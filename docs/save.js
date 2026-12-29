@@ -1,4 +1,4 @@
-const BUILD="f2bc0a36d506d988",PARTS=["ride-3d8e78c0b07084447f7cc759114b26c82540606df7eb09ad41ae0d12aecf93f1.bin","ride-4fdb9234fa159934c7fad512aab07355e203dc28554503c712bb5cd5095ec6de.bin","ride-43c65c4c2088d57bf6f0eee536b43bf7cf1b9e13222d0276c45b76474afc5e2d.bin","ride-a76ceb24fdfe13042f3e4f8fb9e4f814e0783dfb8d9ecebb8883abc2a73825f4.bin","ride-5f241d071120363149f561f53f4161db83039d5f3539d4b0368f66ea404eb026.bin"],encrypted=true,TOTAL=15390660;
+const BUILD="a17a955bf39fafb0",PARTS=["ride-9a5a38eebc10f4fe525c4c6fc5635a1b7bd1027c78c6d28c7e3a3b56ab11d0ae.bin","ride-2fba15cf1d9ee81d38a795c5f4ed812e7b80bc2d3937f3c0bc4e058d34d05f8b.bin","ride-701478aed4bf0698f0e01ee43b374d444d14794fca419f6a0f40e15b9707cac0.bin","ride-1fc3ba6cb29548f3c21b06cc54506b41aee525c42dc5199e390a907745941c3d.bin","ride-293ccba3302b3d9c3d652ff08ab9018ff29153b48aeae528feec5394416a19f2.bin"],encrypted=true,TOTAL=15820375;
 // An installed home screen app has its own storage on iOS. Wait for a full,
 // verified set on each device before telling the player it is available offline.
 const CACHE='ccs-'+BUILD, ENTRY=new URL('./',self.registration.scope).href
@@ -37,6 +37,16 @@ self.addEventListener('fetch',event=>{
  if(!main&&!['icon.png','moto-icon.png','moto-square.png','moto-adventures.png','manifest.webmanifest',...PARTS].some(p=>url(p)===clean))return
  event.respondWith((async()=>{
    const saved=await (await caches.open(CACHE)).match(clean)
+   if(main&&saved&&self.navigator.onLine){
+    // Try the latest launcher briefly. Keep the installed version when
+    // the network is down, and never replace it with a blocked page.
+    try{
+     const fast=new AbortController(),timer=setTimeout(()=>fast.abort(),2200)
+     const updated=await fetch(ENTRY,{signal:fast.signal,cache:'no-cache',redirect:'error'})
+     clearTimeout(timer)
+     if(updated.ok&&(await updated.clone().text()).includes('data-release="'))return updated
+    }catch{}
+   }
    return saved||fetch(req)
  })())
 })
